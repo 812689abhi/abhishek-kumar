@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker - Admin Control Panel</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-container {
+            max-width: 850px;
+        }
+
+        .admin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .admin-kpi-card {
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .admin-kpi-card h4 {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
+        }
+
+        .admin-kpi-card h2 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .table-card {
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+        }
+
+        .table-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .table-header-row h3 {
+            margin-bottom: 0;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        .admin-table th, 
+        .admin-table td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .admin-table th {
+            color: var(--text-secondary);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+
+        .role-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .role-badge.admin {
+            background: rgba(139, 92, 246, 0.2);
+            color: #a78bfa;
+            border: 1px solid rgba(139, 92, 246, 0.4);
+        }
+
+        .role-badge.user {
+            background: rgba(59, 130, 246, 0.15);
+            color: #38bdf8;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-action-small {
+            background: rgba(244, 63, 94, 0.15);
+            color: var(--danger);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-action-small:hover {
+            background: var(--danger);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container admin-container">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="user-greeting">
+                <i class="fa-solid fa-shield-halved" style="font-size: 1.3rem; color: #a78bfa;"></i>
+                <span>Admin Control Panel</span>
+            </div>
+            <div class="user-actions">
+                <button id="theme-toggle-btn" class="theme-toggle-btn" title="Toggle Light/Dark Theme">
+                    <i class="fa-solid fa-moon"></i> <span id="theme-text">Dark</span>
+                </button>
+                <a href="file.html" class="btn-subtle"><i class="fa-solid fa-house"></i> Main App</a>
+            </div>
+        </div>
+
+        <header>
+            <h1>System Management</h1>
+            <p>Monitor users & global transactions audit log</p>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <div class="admin-grid">
+            <div class="admin-kpi-card">
+                <h4><i class="fa-solid fa-users"></i> Registered Users</h4>
+                <h2 id="total-users">0</h2>
+            </div>
+            <div class="admin-kpi-card">
+                <h4><i class="fa-solid fa-receipt"></i> System Transactions</h4>
+                <h2 id="total-tx">0</h2>
+            </div>
+            <div class="admin-kpi-card">
+                <h4><i class="fa-solid fa-vault"></i> Total Income Tracked</h4>
+                <h2 id="total-system-income" style="color: var(--success);">+0.00</h2>
+            </div>
+        </div>
+
+        <!-- User Accounts Management Table -->
+        <div class="table-card">
+            <div class="table-header-row">
+                <h3><i class="fa-solid fa-user-gear"></i> User Accounts</h3>
+            </div>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="user-table-body">
+                    <!-- User rows rendered dynamically -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- System Audit Log Table -->
+        <div class="table-card">
+            <div class="table-header-row">
+                <h3><i class="fa-solid fa-list-check"></i> System Audit Log</h3>
+            </div>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Owner</th>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="audit-table-body">
+                    <!-- Audit log rows rendered dynamically -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof initAdminPage === 'function') {
+                initAdminPage();
+            }
+        });
+    </script>
+</body>
+</html>

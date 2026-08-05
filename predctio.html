@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker - Financial Analytics</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="prediction.css">
+</head>
+<body>
+    <div class="app-container stats-container">
+        <!-- Top Bar with Theme Switcher -->
+        <div class="top-bar">
+            <div class="user-greeting">
+                <i class="fa-solid fa-chart-pie" style="font-size: 1.2rem; color: var(--accent);"></i>
+                <span>Analytics Dashboard</span>
+            </div>
+            <div class="user-actions">
+                <button id="theme-toggle-btn" class="theme-toggle-btn" title="Toggle Light/Dark Theme">
+                    <i class="fa-solid fa-moon"></i> <span id="theme-text">Dark</span>
+                </button>
+            </div>
+        </div>
+
+        <header>
+            <h1>Financial Analytics</h1>
+            <p>Smart Insights & Spending Breakdown</p>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <div class="summary-details">
+            <div class="detail-box">
+                <h4><i class="fa-solid fa-arrow-trend-down"></i> Top Expense</h4>
+                <p id="top-expense-amount" class="money minus">0.00</p>
+                <small id="top-expense-category">No expense data</small>
+            </div>
+            <div class="detail-box">
+                <h4><i class="fa-solid fa-arrow-trend-up"></i> Top Income</h4>
+                <p id="top-income-amount" class="money plus">0.00</p>
+                <small id="top-income-category">No income data</small>
+            </div>
+            <div class="detail-box">
+                <h4><i class="fa-solid fa-piggy-bank"></i> Savings Rate</h4>
+                <p id="savings-rate" class="money accent">0%</p>
+                <small id="savings-health">Health Indicator</small>
+            </div>
+        </div>
+
+        <!-- Interactive Charts Grid -->
+        <div class="charts-wrapper">
+            <div class="stats-card">
+                <h3>Expense Distribution by Category</h3>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <div class="stats-card">
+                <h3>Income vs. Expense Overview</h3>
+                <div class="chart-container">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="nav-actions">
+            <a href="file.html" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back to Tracker</a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Theme Sync
+            const themeToggleBtn = document.getElementById('theme-toggle-btn');
+            
+            function applyTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+                if (themeToggleBtn) {
+                    themeToggleBtn.innerHTML = theme === 'light' 
+                        ? '<i class="fa-solid fa-sun" style="color: #f59e0b;"></i> Day' 
+                        : '<i class="fa-solid fa-moon"></i> Dark';
+                }
+            }
+
+            const currentTheme = localStorage.getItem('theme') || 'dark';
+            applyTheme(currentTheme);
+
+            if (themeToggleBtn) {
+                themeToggleBtn.addEventListener('click', () => {
+                    const activeTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+                    const newTheme = activeTheme === 'dark' ? 'light' : 'dark';
+                    applyTheme(newTheme);
+                });
+            }
+
+            const currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+            const username = currentUser ? currentUser.username : 'guest';
+            const userKey = `transactions_${username}`;
+            const rawData = localStorage.getItem(userKey) || localStorage.getItem('transactions');
+            const transactions = rawData ? JSON.parse(rawData) : [];
+
+            const userGreetingEl = document.querySelector('.user-greeting span');
+            if (userGreetingEl) {
+                userGreetingEl.innerText = currentUser ? `${currentUser.username}'s Analytics` : 'Analytics Dashboard';
+            }
+
+            const categoryIcons = {
+                Food: '#f59e0b',
+                Housing: '#8b5cf6',
+                Transport: '#3b82f6',
+                Utilities: '#eab308',
+                Shopping: '#ec4899',
+                Entertainment: '#a855f7',
+                Salary: '#10b981',
+                Freelance: '#14b8a6',
+                Investment: '#06b6d4',
+                Other: '#64748b'
+            };
+
+            // Calculate Metrics
+            let totalIncome = 0;
+            let totalExpense = 0;
+            const categoryExpenses = {};
+            const categoryIncomes = {};
+
+            transactions.forEach(t => {
+                const amt = parseFloat(t.amount);
+                const cat = t.category || 'Other';
+
+                if (amt < 0) {
+                    const positiveAmt = Math.abs(amt);
+                    totalExpense += positiveAmt;
+                    categoryExpenses[cat] = (categoryExpenses[cat] || 0) + positiveAmt;
+                } else {
+                    totalIncome += amt;
+                    categoryIncomes[cat] = (categoryIncomes[cat] || 0) + amt;
+                }
+            });
+
+            // Top Expense
+            let topExpCat = 'None';
+            let maxExp = 0;
+            Object.keys(categoryExpenses).forEach(cat => {
+                if (categoryExpenses[cat] > maxExp) {
+                    maxExp = categoryExpenses[cat];
+                    topExpCat = cat;
+                }
+            });
+
+            // Top Income
+            let topIncCat = 'None';
+            let maxInc = 0;
+            Object.keys(categoryIncomes).forEach(cat => {
+                if (categoryIncomes[cat] > maxInc) {
+                    maxInc = categoryIncomes[cat];
+                    topIncCat = cat;
+                }
+            });
+
+            // Update Metrics Cards
+            document.getElementById('top-expense-amount').innerText = `-${maxExp.toFixed(2)}`;
+            document.getElementById('top-expense-category').innerText = topExpCat;
+            document.getElementById('top-income-amount').innerText = `+${maxInc.toFixed(2)}`;
+            document.getElementById('top-income-category').innerText = topIncCat;
+
+            // Savings Rate calculation
+            const savingsRateEl = document.getElementById('savings-rate');
+            const savingsHealthEl = document.getElementById('savings-health');
+            
+            if (totalIncome > 0) {
+                const rate = Math.round(((totalIncome - totalExpense) / totalIncome) * 100);
+                savingsRateEl.innerText = `${rate}%`;
+                if (rate >= 30) {
+                    savingsRateEl.style.color = '#10b981';
+                    savingsHealthEl.innerText = 'Excellent Savings Goal';
+                } else if (rate >= 10) {
+                    savingsRateEl.style.color = '#f59e0b';
+                    savingsHealthEl.innerText = 'Moderate Savings';
+                } else {
+                    savingsRateEl.style.color = '#ef4444';
+                    savingsHealthEl.innerText = 'High Spending Warning';
+                }
+            } else {
+                savingsRateEl.innerText = '0%';
+                savingsHealthEl.innerText = 'No Income Logged';
+            }
+
+            // Chart Colors & Data
+            const catLabels = Object.keys(categoryExpenses);
+            const catData = Object.values(categoryExpenses);
+            const catColors = catLabels.map(cat => categoryIcons[cat] || '#64748b');
+
+            // Category Doughnut Chart
+            const ctxCat = document.getElementById('categoryChart').getContext('2d');
+            if (catLabels.length === 0) {
+                ctxCat.font = '14px Inter';
+                ctxCat.fillStyle = '#94a3b8';
+                ctxCat.textAlign = 'center';
+                ctxCat.fillText('No expense data available to display.', ctxCat.canvas.width / 2, 100);
+            } else {
+                new Chart(ctxCat, {
+                    type: 'doughnut',
+                    data: {
+                        labels: catLabels,
+                        datasets: [{
+                            data: catData,
+                            backgroundColor: catColors,
+                            borderWidth: 2,
+                            borderColor: '#0f172a'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: '#94a3b8',
+                                    font: { family: 'Inter', size: 11 }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Monthly Overview Bar Chart
+            const ctxMonthly = document.getElementById('monthlyChart').getContext('2d');
+            new Chart(ctxMonthly, {
+                type: 'bar',
+                data: {
+                    labels: ['Income', 'Expense'],
+                    datasets: [{
+                        label: 'Total Amount',
+                        data: [totalIncome, totalExpense],
+                        backgroundColor: ['#10b981', '#f43f5e'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#94a3b8', font: { family: 'Inter' } },
+                            grid: { color: 'rgba(255, 255, 255, 0.08)' }
+                        },
+                        x: {
+                            ticks: { color: '#94a3b8', font: { family: 'Inter' } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

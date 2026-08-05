@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Expense Tracker</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- jsPDF & AutoTable CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Bar with User Profile & Theme Switcher -->
+        <div class="top-bar">
+            <div class="user-greeting">
+                <i class="fa-solid fa-circle-user" style="font-size: 1.2rem; color: var(--accent);"></i>
+                <span id="user-display-name">Welcome, Guest!</span>
+            </div>
+            <div class="user-actions">
+                <a id="admin-panel-btn" href="admin.html" class="btn-subtle" style="display: none;"><i class="fa-solid fa-shield-halved" style="color: #a78bfa;"></i> Admin</a>
+                <button id="theme-toggle-btn" class="theme-toggle-btn" title="Toggle Light/Dark Theme">
+                    <i class="fa-solid fa-moon"></i> <span id="theme-text">Dark</span>
+                </button>
+                <button id="auth-btn" class="btn-auth-action">Login</button>
+            </div>
+        </div>
+
+        <header>
+            <h1>Expense Tracker</h1>
+            <p>Manage your finances with ease</p>
+        </header>
+
+        <div class="balance-card">
+            <h3>Total Balance</h3>
+            <h2 id="balance">0.00</h2>
+            <div class="inc-exp-container">
+                <div>
+                    <h4>Income</h4>
+                    <p id="money-plus" class="money plus">+0.00</p>
+                </div>
+                <div>
+                    <h4>Expense</h4>
+                    <p id="money-minus" class="money minus">-0.00</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Budget Tracking Card -->
+        <div class="budget-card">
+            <div class="budget-header">
+                <div>
+                    <h4>Monthly Budget Target</h4>
+                    <span id="budget-display">1,000.00</span>
+                </div>
+                <button id="set-budget-btn" class="btn-icon" title="Set Budget Goal"><i class="fa-solid fa-pen-to-square"></i></button>
+            </div>
+            <div class="progress-bar-container">
+                <div id="budget-progress-bar" class="progress-bar"></div>
+            </div>
+            <div class="budget-status">
+                <small id="budget-spent-text">0.00 spent</small>
+                <small id="budget-remaining-text">1,000.00 left</small>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="nav-links-row">
+                <button id="export-pdf-btn" class="btn-subtle"><i class="fa-solid fa-file-pdf"></i> Statement PDF</button>
+                <a href="predctio.html" class="nav-link-analytics"><i class="fa-solid fa-chart-pie"></i> Analytics</a>
+            </div>
+
+            <section class="add-transaction">
+                <h3>Add New Transaction</h3>
+                <form id="form">
+                    <div class="form-control">
+                        <label for="text">Description <small style="opacity: 0.7;">(Optional)</small></label>
+                        <input type="text" id="text" placeholder="e.g. Grocery Shopping (Optional)..." />
+                    </div>
+                    <div class="form-row">
+                        <div class="form-control">
+                            <label for="type">Type</label>
+                            <select id="type" required>
+                                <option value="expense">🔴 Expense (Debit)</option>
+                                <option value="income">🟢 Income (Credit)</option>
+                            </select>
+                        </div>
+                        <div class="form-control">
+                            <label for="amount">Amount</label>
+                            <input type="number" step="0.01" min="0.01" id="amount" placeholder="e.g. 50.00" required />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-control">
+                            <label for="category">Category</label>
+                            <select id="category" required>
+                                <option value="Food">🍕 Food & Dining</option>
+                                <option value="Housing">🏠 Housing & Rent</option>
+                                <option value="Transport">🚗 Transport</option>
+                                <option value="Utilities">💡 Utilities & Bills</option>
+                                <option value="Shopping">🛍️ Shopping</option>
+                                <option value="Entertainment">🎬 Entertainment</option>
+                                <option value="Salary">💼 Salary</option>
+                                <option value="Freelance">💻 Freelance</option>
+                                <option value="Investment">📈 Investment</option>
+                                <option value="Other">🏷️ Other</option>
+                            </select>
+                        </div>
+                        <div class="form-control">
+                            <label for="date">Date</label>
+                            <input type="date" id="date" required />
+                        </div>
+                    </div>
+                    <button class="btn">Add Transaction</button>
+                </form>
+            </section>
+
+            <section class="transaction-history">
+                <div class="history-header">
+                    <h3>History</h3>
+                    <button id="clear-all-btn" class="btn-danger-link"><i class="fa-solid fa-trash-can"></i> Clear All</button>
+                </div>
+
+                <!-- Search & Category Filters -->
+                <div class="filter-controls">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="search-input" placeholder="Search transactions..." />
+                    </div>
+                    <select id="filter-category">
+                        <option value="ALL">All Categories</option>
+                        <option value="Food">🍕 Food</option>
+                        <option value="Housing">🏠 Housing</option>
+                        <option value="Transport">🚗 Transport</option>
+                        <option value="Utilities">💡 Utilities</option>
+                        <option value="Shopping">🛍️ Shopping</option>
+                        <option value="Entertainment">🎬 Entertainment</option>
+                        <option value="Salary">💼 Salary</option>
+                        <option value="Freelance">💻 Freelance</option>
+                        <option value="Investment">📈 Investment</option>
+                        <option value="Other">🏷️ Other</option>
+                    </select>
+                </div>
+
+                <ul id="list" class="list">
+                    <!-- Transactions will be added here -->
+                </ul>
+            </section>
+        </div>
+    </div>
+
+    <!-- Auth Modal Popup -->
+    <div id="auth-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <button id="close-auth-modal" class="close-modal-btn"><i class="fa-solid fa-xmark"></i></button>
+            <div class="auth-tabs">
+                <button id="tab-login" class="auth-tab active">Login</button>
+                <button id="tab-register" class="auth-tab">Register</button>
+            </div>
+            
+            <!-- Login Form -->
+            <form id="login-form">
+                <div class="form-control">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" placeholder="Enter username..." required />
+                </div>
+                <div class="form-control">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" placeholder="Enter password..." required />
+                </div>
+                <button type="submit" class="btn">Login to Account</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" style="display: none;">
+                <div class="form-control">
+                    <label for="reg-username">Choose Username</label>
+                    <input type="text" id="reg-username" placeholder="Choose username..." required />
+                </div>
+                <div class="form-control">
+                    <label for="reg-email">Email Address</label>
+                    <input type="email" id="reg-email" placeholder="name@example.com" required />
+                </div>
+                <div class="form-control">
+                    <label for="reg-password">Password</label>
+                    <input type="password" id="reg-password" placeholder="Create password..." required />
+                </div>
+                <button type="submit" class="btn">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
